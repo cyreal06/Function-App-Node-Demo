@@ -1,0 +1,66 @@
+trigger:
+- main
+
+variables:
+  # Agent VM pool
+  agentPool: 'Azure Pipelines'
+  # Node.js version
+  nodeVersion: '18.x'
+
+stages:
+- stage: Build
+  displayName: 'Build and Package'
+  jobs:
+  - job: Build
+    displayName: 'Build'
+    pool:
+      name: $(agentPool)
+    steps:
+    - task: NodeTool@0
+      inputs:
+        versionSpec: $(nodeVersion)
+      displayName: 'Install Node.js $(nodeVersion)'
+
+    - script: |
+        if [ -f "package.json" ]; then
+          npm install
+        fi
+      displayName: 'Install dependencies'
+
+    - task: ArchiveFiles@2
+      displayName: 'Archive files'
+      inputs:
+        rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
+        includeRootFolder: false
+        archiveType: 'zip'
+        archiveFile: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+        replaceExistingArchive: true
+
+    - task: PublishBuildArtifacts@1
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+        ArtifactName: 'drop'
+        publishLocation: 'Container'
+
+- stage: Deploy
+  displayName: 'Deploy to Azure'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - deployment: Deploy
+    displayName: 'Deploy Function App'
+    environment: 'production'
+    pool:
+      name: $(agentPool)
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - task: AzureFunctionApp@1
+            displayName: 'Azure Functions App Deploy'
+            inputs:
+              azureSubscription: 'ARM-connection-Cyreal06' #<Your-Azure-Service-Connection>
+              appType: 'functionApp' # Or 'functionApp' for Windows
+              appName: 'cyrea06-functionapp' #<Your-Function-App-Name>
+              package: '$(Pipeline.Workspace)/drop/$(Build.BuildId).zip'
+              deploymentMethod: 'zipDeploy' 

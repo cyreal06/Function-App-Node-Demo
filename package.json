@@ -1,0 +1,16 @@
+{
+  "name": "azure-function-smtech-1",
+  "version": "1.0.0",
+  "description": "A simple Azure Function App to display an HTML page.",
+  "main": "HttpTrigger1/index.js",
+  "scripts": {
+    "start": "func start",
+    "test": "echo \"No tests yet...\""
+  },
+  "keywords": [
+    "azure-functions",
+    "nodejs"
+  ],
+  "author": "",
+  "license": "ISC"
+} 
